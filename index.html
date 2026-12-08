@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a8cff">
+<title>United Electronic — Order</title>
+<link rel="icon" href="/icon.ico">
+<link rel="apple-touch-icon" href="/logo.png">
+<!-- 🛒 Online order page (public, no login): https://pos.<domain>/shop
+     Products / prices / stock come from /api/shop/catalog (only what the Admin chose in Settings → 🌐 Online order page);
+     an order goes to /api/shop/order and shows up for the Admin on the customer orders page. -->
+<style>
+:root { --c: #1a8cff; --cd: #0b63c5; --bg: #f3f6fa; --card: #fff; --tx: #142033; --mu: #64748b; --ok: #15803d; --warn: #b45309; --bad: #b91c1c; --ln: #e2e8f0; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--tx); font: 15px/1.55 system-ui, "Segoe UI", Roboto, "Pyidaungsu", "Myanmar Text", "Noto Sans Myanmar", sans-serif; padding-bottom: 84px; }
+:lang(my) body, body:lang(my) { line-height: 1.75; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--cd); }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 12px; }
+header { background: linear-gradient(135deg, #0a6cff, #1e96ff 55%, #38b6ff); color: #fff; padding: 14px 0 12px; }   /* bright blue (owner 2026-12-07) */
+header .top { display: flex; align-items: center; gap: 10px; }
+header img { width: 48px; height: 48px; border-radius: 12px; background: #fff; padding: 3px; object-fit: contain; flex: none; }
+header h1 { font-size: 19px; margin: 0; line-height: 1.3; }
+header .tag { font-size: 12px; opacity: .85; }
+.langs { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.langs .lrow { display: flex; gap: 4px; }
+/* ❓ how-to button: under the language buttons (owner 2026-12-08) */
+.langs .hpb { background: #fff; color: var(--cd); border: 0; border-radius: 999px; padding: 3px 11px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.langs button { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 8px; padding: 2px 8px; font-size: 13px; }
+.langs button.on { background: #fff; color: var(--cd); font-weight: 700; }
+.contact { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.contact a { color: #fff; text-decoration: none; background: rgba(255,255,255,.2); border-radius: 999px; padding: 3px 11px; font-size: 13px; white-space: nowrap; display: inline-flex; align-items: center; }
+.contact a.vb { background: #7360f2; }
+.sic { width: 17px; height: 17px; flex: none; margin-right: 6px; }
+.addr { font-size: 12.5px; margin-top: 6px; display: flex; align-items: flex-start; padding-left: 11px; }   /* 📍 lines up under the 📞 icons (pill padding) */
+.addr .sic { margin-top: 2px; }
+.addr[hidden] { display: none; }
+.note { background: #fff7e6; border: 1px solid #fcd9a0; color: #7a4a00; border-radius: 10px; padding: 8px 12px; margin: 12px 0 0; font-size: 14px; white-space: pre-line; }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 6px; }
+.search { width: 100%; padding: 10px 14px; border: 1px solid var(--ln); border-radius: 12px; background: #fff; font-size: 16px; outline: none; }
+.search:focus { border-color: var(--c); box-shadow: 0 0 0 3px rgba(26,140,255,.15); }
+.cats { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
+.cats::-webkit-scrollbar { display: none; }
+.cats button { flex: none; border: 1px solid var(--ln); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13.5px; white-space: nowrap; }
+.cats button.on { background: var(--c); border-color: var(--c); color: #fff; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-top: 6px; }
+.card { background: var(--card); border-radius: 14px; box-shadow: 0 1px 3px rgba(15,23,42,.08); overflow: hidden; display: flex; flex-direction: column; }
+.ph { aspect-ratio: 4 / 3; background: #eef2f7; display: flex; align-items: center; justify-content: center; font-size: 38px; color: #b6c2d2; }
+.ph img { width: 100%; height: 100%; object-fit: contain; background: #fff; cursor: zoom-in; }
+.bd { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.nm { font-weight: 700; font-size: 15px; line-height: 1.35; }
+.cd { align-self: flex-start; font: 700 12px/1.5 ui-monospace, Consolas, monospace; color: var(--cd); background: #e8f3ff; border: 1px solid #bfdcff; border-radius: 6px; padding: 0 6px; letter-spacing: .3px; }
+.md { color: var(--mu); font-size: 12.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pr { font-weight: 800; color: var(--cd); font-size: 16px; margin-top: auto; padding-top: 4px; }
+.lv { font-size: 12.5px; font-weight: 600; }
+.lv.in { color: var(--ok); } .lv.low { color: var(--warn); } .lv.out { color: var(--mu); }
+.add { margin-top: 6px; border: 0; background: var(--c); color: #fff; border-radius: 10px; padding: 7px 0; font-weight: 700; }
+.add:active { background: var(--cd); }
+.step { margin-top: 6px; display: flex; align-items: center; border: 1px solid var(--c); border-radius: 10px; overflow: hidden; }
+.step button { border: 0; background: #e8f3ff; color: var(--cd); width: 40px; padding: 6px 0; font-size: 18px; font-weight: 700; }
+.step input { flex: 1; min-width: 0; border: 0; text-align: center; font-weight: 700; padding: 6px 0; outline: none; background: #fff; }
+.empty { text-align: center; color: var(--mu); padding: 40px 0; }
+.cartbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #fff; border-top: 1px solid var(--ln); box-shadow: 0 -4px 14px rgba(15,23,42,.08); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
+.cartbar .wrap { display: flex; align-items: center; gap: 10px; }
+.cartbar .sum { flex: 1; font-size: 14px; }
+.cartbar .sum b { font-size: 17px; color: var(--cd); }
+.btn { border: 0; background: var(--c); color: #fff; border-radius: 12px; padding: 10px 18px; font-weight: 700; font-size: 15.5px; }
+.btn:disabled { background: #a9c9ef; }
+.btn.gh { background: #e8eef6; color: var(--tx); }
+.sheet { position: fixed; inset: 0; z-index: 20; background: rgba(15,23,42,.45); display: flex; align-items: flex-end; justify-content: center; }
+.sheet .in { background: #fff; width: 100%; max-width: 620px; max-height: 92vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
+@media (min-width: 700px) { .sheet { align-items: center; } .sheet .in { border-radius: 18px; } }
+.sheet h2 { margin: 2px 0 10px; font-size: 18px; display: flex; align-items: center; }
+.sheet h2 .x { margin-left: auto; border: 0; background: #eef2f7; border-radius: 999px; width: 34px; height: 34px; font-size: 18px; }
+.ln { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--ln); }
+.ln .t { flex: 1; min-width: 0; }
+.ln .t .s { font-size: 12.5px; color: var(--mu); }
+.ln .step { margin: 0; width: 124px; flex: none; }
+.ln .step button { width: 36px; }
+.ln .del { flex: none; width: 38px; height: 38px; border: 1px solid #fecaca; background: #fff1f2; color: var(--bad); border-radius: 10px; font-size: 17px; padding: 0; }
+.ln .del:active { background: #fee2e2; }
+.clr { text-align: right; padding-top: 6px; }
+.clr button { border: 0; background: none; color: var(--bad); font-size: 13.5px; font-weight: 600; padding: 4px 0; }
+.clr button.sure { background: var(--bad); color: #fff; border-radius: 8px; padding: 5px 10px; }
+.cartbar .sum { cursor: pointer; }
+#ed { padding: 10px 14px; white-space: nowrap; }
+.tot { display: flex; justify-content: space-between; font-weight: 800; font-size: 17px; padding: 10px 0 4px; }
+.f { display: block; margin-top: 10px; }
+.f span { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 3px; }
+.f input, .f textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--ln); border-radius: 10px; font-size: 16px; outline: none; background: #fff; }
+.f input:focus, .f textarea:focus { border-color: var(--c); }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.small { font-size: 12.5px; color: var(--mu); }
+.err { color: var(--bad); font-weight: 600; margin-top: 8px; }
+.done { text-align: center; padding: 10px 0; }
+.done .big { font-size: 54px; }
+.done .no { font-size: 22px; font-weight: 800; color: var(--cd); margin: 6px 0; }
+.zoom { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; }
+.zoom img { max-width: 96vw; max-height: 90vh; object-fit: contain; background: #fff; border-radius: 8px; }
+.promo { background: linear-gradient(135deg, #fff1f2, #ffe4e6); border: 1px solid #fda4af; color: #9f1239; border-radius: 12px; padding: 10px 14px; margin: 12px 0 0; font-size: 14.5px; }
+.promo .pt { font-weight: 800; font-size: 16.5px; }
+.promo .small2 { font-size: 13px; }
+.cats button.pc { border-color: #fb7185; color: #be123c; font-weight: 700; }
+.cats button.pc.on { background: #e11d48; border-color: #e11d48; color: #fff; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.pb { font-size: 11.5px; font-weight: 700; color: #fff; background: #e11d48; border-radius: 6px; padding: 0 6px; line-height: 1.6; }
+.pl { margin-top: 8px; padding: 7px 10px; border-radius: 10px; background: #fff1f2; color: #9f1239; font-size: 13.5px; font-weight: 600; }
+.pl.ok { background: #ecfdf5; color: #047857; }
+.wsl { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 8px 10px; border: 1px solid var(--ln); border-radius: 10px; background: #f8fafc; }
+.wsl input { margin-top: 5px; width: 18px; height: 18px; flex: none; }
+.contact button.mo { border: 0; background: #fff; color: var(--cd); font-weight: 700; border-radius: 999px; padding: 3px 11px; font-size: 13px; white-space: nowrap; }
+.mo1 { border: 1px solid var(--ln); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.mh { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.mno { color: var(--cd); font-size: 16px; }
+.wst { font-size: 12px; font-weight: 700; background: #fef3c7; color: #92400e; border-radius: 6px; padding: 0 6px; }
+.mst { margin: 6px 0; font-weight: 700; font-size: 14px; color: var(--mu); }
+.mst:empty { display: none; }
+.mst.ok { color: var(--ok); } .mst.bad { color: var(--bad); } .mst.wait { color: var(--warn); }
+.ml { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; padding: 2px 0; }
+.ml .mn { flex: 1; min-width: 0; }
+.ml .mp { white-space: nowrap; color: var(--mu); }
+.mt { display: flex; justify-content: space-between; border-top: 1px dashed var(--ln); margin-top: 4px; padding-top: 4px; }
+.re { margin-top: 8px; padding: 6px 12px; font-size: 14px; }
+/* ❓ how-to sheet */
+.help .hs { border: 1px solid var(--ln); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.help .hh { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.help .hn { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #fff; font-weight: 800; display: grid; place-items: center; }
+.help ul { margin: 6px 0 0; padding-left: 22px; font-size: 14.5px; line-height: 1.65; }
+.help .hq { color: var(--cd); }
+.help .hb { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--ln); }
+.help .hr { display: flex; flex-direction: column; gap: 2px; padding: 7px 0; border-top: 1px dashed var(--ln); font-size: 14px; }
+.help .hr:first-of-type { border-top: 0; }
+.help .hr .mst { margin: 0; }
+.help .hf { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.help .hf span { background: #e8f3ff; color: var(--cd); border-radius: 8px; padding: 0 8px; font-size: 13px; font-weight: 700; }
+.help .hf i { font-style: normal; color: #94a3b8; }
+.closed { background: #fff; border-radius: 14px; padding: 24px 16px; text-align: center; margin-top: 16px; }
+footer { text-align: center; color: var(--mu); font-size: 12px; padding: 20px 0 8px; }
+@media (max-width: 520px) {
+  header { padding: 10px 0; }
+  header img { width: 42px; height: 42px; }
+  header h1 { font-size: 16.5px; }
+  header .tag { font-size: 10.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .langs .lrow { flex-direction: column; gap: 3px; }
+  .langs { gap: 5px; }
+  .langs button { padding: 0 7px; font-size: 12px; }
+  .contact { gap: 5px; margin-top: 8px; }
+  .contact a { padding: 2px 9px; font-size: 12.5px; }
+  .addr { padding-left: 9px; }
+  .grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><img id="lg" alt=""><div><h1 id="sn">United Electronic</h1><div class="tag" id="tg"></div></div>
+    <div class="langs" id="langs"></div></div>
+  <div class="contact" id="ct"></div>
+  <div class="addr" id="ad"></div>
+</div></header>
+<div class="wrap">
+  <div id="nt"></div>
+  <div class="bar"><input class="search" id="q" type="search" autocomplete="off"><div class="cats" id="cats"></div></div>
+  <div id="list"></div>
+  <footer id="ft"></footer>
+</div>
+<div class="cartbar" id="cb" hidden><div class="wrap"><div class="sum" id="cs"></div><button class="btn gh" id="ed"></button><button class="btn" id="go"></button></div></div>
+<script>window.GAS_CAT = {"on":true,"shop":{"shopName":"UNITED ELECTRONIC","shopNameMM":"ယူနိုက်တက် အီလက်ထရောနစ်","tagline":"SAFEGUARD, INVERTER, TRANSFORMER, SOLAR INSTALLATION","address":"No.(475/4), 34B St, Btwn 81st-82nd St, Chanayethazan, Mandalay.","addressMM":"အမှတ် (၄၇၅/၄)၊ ၃၄(ဘီ) လမ်း၊ ၈၁ x ၈၂ လမ်းကြား၊ ချမ်းအေးသာစံ၊ မန္တလေး။","phones":"09 2022083, 09 792022083, 09 402507083, 09 441000393","note":"","noteMM":"","viber":"+9592022083","logo":"data:image/jpeg;base64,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"},"items":[{"id":1,"code":"UE0001","name":"Alarm","cat":"Volt Meter","brand":"United","model":"Digital AC Volt Meter With Starting Alarm AC(90V-265V), 0.56\" Dig-Segment","desc":"","price":20000,"lvl":"in"},{"id":2,"code":"UE0002","name":"4 Ways Cutout(TV)","cat":"TV Safeguard","brand":"United","model":"4 Ways TV Cutout, Main Type Under-110V, Over-245V, Delay-5Secs,(7A)","desc":"","price":30000,"lvl":"out"},{"id":3,"code":"UE0003","name":"5 Ways Cutout(TV)","cat":"TV Safeguard","brand":"United","model":"5 Ways TV Cutout, Main Type Under-110V, Over-245V, Delay-5Secs,(7A)","desc":"","price":33000,"lvl":"out"},{"id":4,"code":"UE0004","name":"5 Ways Special","cat":"TV Safeguard","brand":"United","model":"5 Ways TV(Special) With 3Pin Socket Under-110V, Over-245V, Delay-5Secs,(7A)","desc":"","price":35000,"lvl":"out"},{"id":5,"code":"UE0005","name":"4 Ways TV Special-VENA","cat":"TV Safeguard","brand":"United","model":"4 Ways TV(Special)-VENA Socket Under-120V, Over-245V, Delay-5Secs,(7A)","desc":"","price":480000,"lvl":"out"},{"id":6,"code":"UE0006","name":"4 Ways TV Digital","cat":"TV Safeguard","brand":"United","model":"4 Ways TV Digital Safeguard Under-120V, Over-245V, Delay-3 Secs,(7A)","desc":"","price":35000,"lvl":"in"},{"id":7,"code":"UE0007","name":"6 Ways TV Digital","cat":"TV Safeguard","brand":"United","model":"6 Ways TV Digital Safeguard Under-120V, Over-245V, Delay-3 Secs,(7A)","desc":"","price":38000,"lvl":"in"},{"id":8,"code":"UE0008","name":"Refrigerator ရိုးရိုး","cat":"Refrigerator Safeguard","brand":"United","model":"6 LEDS Refrigerator Safeguard Under-170V, Over-245V, Delay-5Mins (Auto Bypass), (7A)","desc":"","price":33000,"lvl":"in"},{"id":9,"code":"UE0009","name":"Refrigerator Digital","cat":"Refrigerator Safeguard","brand":"United","model":"Digital Refrigerator Safeguard Under-170V, Over-245V, Delay-5Mins (Auto Bypass), (7A)","desc":"","price":30000,"lvl":"in"},{"id":10,"code":"UE0010","name":"2 in 1 Wash/Ref","cat":"Refrigerator Safeguard","brand":"United","model":"2 in 1 Wash/Refrigerator Digital Safeguard Delay Time - 5 Mins/5 Secs, (7A)","desc":"","price":33000,"lvl":"in"},{"id":11,"code":"UE0011","name":"Aircon 15A ရိုးရိုး","cat":"Aircon Safeguard","brand":"United","model":"Aircon Safeguard, 6LEDS (15A) Main Type Under-170V, Over-245V, Delay-5 Mins (Auto Bypass)","desc":"","price":62000,"lvl":"out"},{"id":12,"code":"UE0012","name":"Aircon Digital (15A)","cat":"Aircon Safeguard","brand":"United","model":"Aircon Digital Safeguard (15A) Main Type Under-170V, Over-245V, Delay-5 Mins (Auto Bypass)","desc":"","price":60000,"lvl":"in"},{"id":14,"code":"UE0014","name":"Aircon Digital (25A) - 2HP","cat":"Aircon Safeguard","brand":"United","model":"Aircon Digital Safeguard (25A) Main Type,4P connector Under-170V, Over-245V, Delay-5 Mins (Auto Bypass)","desc":"","price":80000,"lvl":"in"},{"id":20,"code":"UE0020","name":"Refrigerator SG - Digital (Main Type)","cat":"Refrigerator Safeguard","brand":"United","model":"Digital Refrigerator -7A (Main)","desc":"","price":40000,"lvl":"out"},{"id":22,"code":"UE0022","name":"Refrigerator 6 LEDS,ရိုးရိုး (Main Type) Q-မပါ","cat":"Refrigerator Safeguard","brand":"United","model":"6 LEDS Refrigerator - 7A(Main)","desc":"","price":35000,"lvl":"out"},{"id":39,"code":"UE0039","name":"100W Inverter","cat":"Inverter","brand":"OK","model":"100W INV (ALU)","desc":"","price":90000,"lvl":"in"},{"id":40,"code":"UE0040","name":"100W Inverter (USB charger)","cat":"Inverter","brand":"United","model":"100W INVERTER(USB)","desc":"","price":100000,"lvl":"out"},{"id":41,"code":"UE0041","name":"300W Inverter (Aluminium)","cat":"Inverter","brand":"United","model":"300W Inverter(ALU)","desc":"","price":280000,"lvl":"in"},{"id":42,"code":"UE0042","name":"300W Inverter (Copper)","cat":"Inverter","brand":"OK","model":"300W Inverter(Copper)","desc":"","price":350000,"lvl":"in"},{"id":43,"code":"UE0043","name":"500W Digital Inverter (Copper)","cat":"Inverter","brand":"United","model":"500W  INV (Copper)","desc":"","price":340000,"lvl":"out"}],"promo":null,"picsApart":true}; window.GH_API = "https://script.google.com/macros/s/AKfycbyx4fwKGFf7Vvn70NullDkMhGw2fdGjyFLE7FvoiaBZrkj3nWTRlVEPj4l1OO_30kD4/exec";</script>
+<script>
+'use strict';
+// 🟢 The same page also runs on Google (app\gascode.js): there the catalog comes inside the page (window.GAS_CAT, photos and
+// the logo as data: pictures) and orders / "My orders" go through google.script.run instead of /api/shop/…
+const GAS = !!window.GAS_CAT;
+let PICS_WAIT = false;            // Google page: photos still on the way (cards show an empty box, not 📦)
+// ⚡ the GitHub copy (https://….github.io/…, faster on slow networks): photos from pics.json next to it, orders and
+// "My orders" to the Google script (window.GH_API) — a plain text POST, so no extra browser check is needed
+const GH = !!window.GH_API;
+const gasRun = (fn, arg) => !GH ? new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](arg))
+  : fn === 'shopPics' ? fetch('pics.json').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  : fetch(window.GH_API, { method: 'POST', body: JSON.stringify(fn === 'shopOrder' ? { action: 'order', order: arg } : { action: 'myorders', list: arg }) })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+const T = {
+  my: { search: 'ပစ္စည်း / Item code / Model ရှာရန်…', all: 'အားလုံး', in: 'ရှိသည်', low: 'နည်းနည်းသာ ကျန်', out: 'ကုန်နေ · မှာထားလို့ရ', left: n => `${n} ခု ရှိ`,
+    add: '+ ထည့်မည်', items: n => `${n} မျိုး`, order: 'မှာမည် →', cart: '🛒 မှာမည့် ပစ္စည်းများ', total: 'စုစုပေါင်း', name: 'အမည်', phone: 'ဖုန်းနံပါတ်',
+    addr: 'လိပ်စာ / မြို့နယ် (ပို့ပေးစေလိုလျှင်)', note: 'မှတ်ချက်', notePh: 'ဥပမာ — ပို့ပေးစေလိုသည့်နေ့၊ ငွေချေမည့်ပုံ', send: '✅ Order တင်မည်', sending: 'ပို့နေသည်…',
+    priceNote: 'ဈေးနှုန်း အပြောင်းအလဲ ရှိနိုင်ပါသည်။ Order ရပြီးလျှင် ဆိုင်မှ ဖုန်းဆက် အတည်ပြုပါမည်။', done: 'Order ရပါပြီ', doneMsg: 'ဆိုင်မှ မကြာမီ ဖုန်းဆက်၍ အတည်ပြုပါမည်။ ကျေးဇူးတင်ပါသည်။',
+    more: 'နောက်ထပ် မှာမည်', closed: 'အွန်လိုင်း Order ယာယီ ပိတ်ထားပါသည်။ ဖုန်းဖြင့် ဆက်သွယ်ပေးပါ။', empty: 'ပစ္စည်း မတွေ့ပါ',
+    needName: 'အမည် ထည့်ပေးပါ', needPhone: 'ဖုန်းနံပါတ် မှန်အောင် ထည့်ပေးပါ', errSend: 'ပို့မရပါ။ ထပ်စမ်းပါ (သို့) ဖုန်းဆက်ပါ။', errMany: 'Order များလွန်းနေပါသည်။ ခဏနေမှ ထပ်စမ်းပါ (သို့) ဖုန်းဆက်ပါ။',
+    errLines: 'ပစ္စည်းစာရင်း ပြောင်းသွားပါပြီ။ စာမျက်နှာ ပြန်ဖွင့်ပြီး ထပ်မှာပါ။', loadErr: 'ဖွင့်မရပါ။ အင်တာနက် စစ်ပြီး ပြန်ဖွင့်ပါ။', viber: 'Viber', unitKs: 'ကျပ်',
+    promoOff: (p, d) => `လက်ကား Order ${p}% လျှော့ · ${d}`, promoMin: n => `🎉 ပစ္စည်းများ စုစုပေါင်း ${n} ခုနှင့်အထက်`, promoChip: '🎉 Promotion', promoTag: p => `🎉 လက်ကား −${p}%`,
+    promoNeed: (n, p) => `🎉 Promotion ပစ္စည်း နောက်ထပ် ${n} ခု ထပ်ယူရင် လက်ကား ${p}% လျှော့ ရမည်`, promoOk: p => `🎉 Promotion ရပါပြီ — လက်ကားဈေး ${p}% လျှော့ (ဆိုင်မှ အတည်ပြုမည်)`,
+    ws: 'လက်ကား ဝယ်ယူသူ ဖြစ်ပါသည်', wsHint: 'ဆိုင်မှ လက်ကားဈေးဖြင့် ပြန်တွက်ပြီး ဖုန်းဆက် အတည်ပြုပါမည်။ (ဒီမှာ ပြထားသည်မှာ လက်လီဈေး)',
+    help: 'အသုံးပြုပုံ', mine: '📋 ကျွန်ုပ်၏ Order များ', mineNote: 'ဒီဖုန်းကနေ တင်ခဲ့သည့် Order များသာ ပြပါသည်။', mineEmpty: 'Order မတင်ရသေးပါ',
+    checking: 'အခြေအနေ စစ်နေသည်…', stErr: 'အခြေအနေ ယခု စစ်မရပါ', stNew: '⏳ ဆိုင်မှ စစ်ဆေးနေဆဲ', stAcc: '✅ ဆိုင်မှ လက်ခံပြီး', stRej: '✖ လက်မခံနိုင်ပါ — ဖုန်းဆက် မေးမြန်းပေးပါ',
+    co_ordered: '📝 ပြင်ဆင်နေသည်', co_ready: '📦 ပစ္စည်း အသင့်ဖြစ်ပြီ', co_part: '🚚 တစ်စိတ်တစ်ပိုင်း ပို့ပြီး', co_delivered: '✅ ပစ္စည်း ပို့ပြီး', co_cancelled: '✖ ပယ်ဖျက်ပြီး',
+    wsTag: '🏪 လက်ကား', sentPrice: 'တင်ခဲ့စဉ်က ဈေး (လက်လီ) — နောက်ဆုံးဈေးကို ဆိုင်မှ အတည်ပြုပါမည်', reorder: '🔁 ဒီအတိုင်း ထပ်မှာမည်', back: '← ပစ္စည်းများ',
+    edit: '✏️ ပြင် / ဖျက်', editDone: 'ပြီးပါပြီ', del: 'ဖျက်မည်', clearAll: '🗑 အားလုံး ဖျက်မည်', clearQ: 'ရွေးထားသည့် ပစ္စည်း အားလုံးကို ဖျက်မလား?' },
+  en: { search: 'Search product / item code / model…', all: 'All', in: 'In stock', low: 'Few left', out: 'Out of stock · can order', left: n => `${n} in stock`,
+    add: '+ Add', items: n => `${n} item${n > 1 ? 's' : ''}`, order: 'Order →', cart: '🛒 Your order', total: 'Total', name: 'Name', phone: 'Phone number',
+    addr: 'Address / township (for delivery)', note: 'Note', notePh: 'e.g. delivery day, how you will pay', send: '✅ Send order', sending: 'Sending…',
+    priceNote: 'Prices may change. The shop will call you to confirm your order.', done: 'Order received', doneMsg: 'We will call you soon to confirm. Thank you!',
+    more: 'Order more', closed: 'Online ordering is closed for now. Please call us.', empty: 'No products found',
+    needName: 'Please enter your name', needPhone: 'Please enter a valid phone number', errSend: 'Could not send. Please try again or call us.', errMany: 'Too many orders right now. Please try again later or call us.',
+    errLines: 'The product list has changed. Please reload the page and order again.', loadErr: 'Could not load. Check the internet and reload.', viber: 'Viber', unitKs: 'Ks',
+    promoOff: (p, d) => `Wholesale orders ${p}% off · ${d}`, promoMin: n => `🎉 for ${n} pieces or more in total`, promoChip: '🎉 Promotion', promoTag: p => `🎉 wholesale −${p}%`,
+    promoNeed: (n, p) => `🎉 Add ${n} more promotion pieces to get ${p}% off the wholesale price`, promoOk: p => `🎉 Promotion reached — ${p}% off the wholesale price (the shop will confirm)`,
+    ws: 'I buy wholesale', wsHint: 'The shop will work out the wholesale price and call you to confirm. (Prices shown here are retail.)',
+    help: 'How to order', mine: '📋 My orders', mineNote: 'Only orders sent from this phone are shown.', mineEmpty: 'No orders yet',
+    checking: 'Checking status…', stErr: 'Cannot check the status right now', stNew: '⏳ Waiting for the shop', stAcc: '✅ Accepted by the shop', stRej: '✖ Not accepted — please call us',
+    co_ordered: '📝 Being prepared', co_ready: '📦 Ready', co_part: '🚚 Partly delivered', co_delivered: '✅ Delivered', co_cancelled: '✖ Cancelled',
+    wsTag: '🏪 Wholesale', sentPrice: 'Prices when sent (retail) — the shop confirms the final price', reorder: '🔁 Order the same again', back: '← Products',
+    edit: '✏️ Edit', editDone: 'Done', del: 'Remove', clearAll: '🗑 Remove all', clearQ: 'Remove all chosen items?' },
+  zh: { search: '搜索产品 / 货号 / 型号…', all: '全部', in: '有货', low: '库存少', out: '缺货 · 可预订', left: n => `有货 ${n}`,
+    add: '+ 加入', items: n => `${n} 种`, order: '下单 →', cart: '🛒 我的订单', total: '合计', name: '姓名', phone: '电话',
+    addr: '地址 / 镇区（如需送货）', note: '备注', notePh: '例如：送货日期、付款方式', send: '✅ 提交订单', sending: '提交中…',
+    priceNote: '价格可能变动。收到订单后本店会致电确认。', done: '已收到订单', doneMsg: '我们会尽快致电确认，谢谢！',
+    more: '继续下单', closed: '暂停在线订购，请致电联系。', empty: '未找到产品',
+    needName: '请填写姓名', needPhone: '请填写正确的电话号码', errSend: '发送失败，请重试或致电。', errMany: '订单过多，请稍后再试或致电。',
+    errLines: '产品列表已更新，请刷新页面后重新下单。', loadErr: '无法加载，请检查网络后刷新。', viber: 'Viber', unitKs: 'Ks',
+    promoOff: (p, d) => `批发订单优惠 ${p}% · ${d}`, promoMin: n => `🎉 合计 ${n} 件及以上`, promoChip: '🎉 促销', promoTag: p => `🎉 批发 −${p}%`,
+    promoNeed: (n, p) => `🎉 再加 ${n} 件促销商品即可享受批发价 ${p}% 优惠`, promoOk: p => `🎉 已满足促销 — 批发价 ${p}% 优惠（本店会确认）`,
+    ws: '我是批发客户', wsHint: '本店会按批发价重新计算并致电确认。（此处显示的是零售价）',
+    help: '使用说明', mine: '📋 我的订单记录', mineNote: '只显示从这部手机提交的订单。', mineEmpty: '还没有订单',
+    checking: '正在查询状态…', stErr: '暂时无法查询状态', stNew: '⏳ 等待本店确认', stAcc: '✅ 本店已接单', stRej: '✖ 未能接单 — 请致电联系',
+    co_ordered: '📝 准备中', co_ready: '📦 已备好', co_part: '🚚 部分已送', co_delivered: '✅ 已送达', co_cancelled: '✖ 已取消',
+    wsTag: '🏪 批发', sentPrice: '提交时的价格（零售）— 最终价格由本店确认', reorder: '🔁 再下同样的订单', back: '← 产品',
+    edit: '✏️ 修改', editDone: '完成', del: '删除', clearAll: '🗑 全部删除', clearQ: '删除所有已选商品？' },
+};
+const LANGS = [['my', 'မြန်မာ'], ['en', 'EN'], ['zh', '中文']];
+let L = localStorage.getItem('shop_lang') || 'my'; if (!T[L]) L = 'my';
+const t = (k, ...a) => { const v = T[L][k]; return typeof v === 'function' ? v(...a) : v; };
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const money = n => `${fmt(n)} ${t('unitKs')}`;
+let CAT = { on: false, shop: {}, items: [] }, cat = '', cart = {};
+try { cart = JSON.parse(localStorage.getItem('shop_cart') || '{}') || {}; } catch (e) { cart = {}; }
+const saveCart = () => localStorage.setItem('shop_cart', JSON.stringify(cart));
+const byId = id => CAT.items.find(p => p.id === +id);
+const cartLines = () => Object.entries(cart).map(([id, q]) => ({ p: byId(id), q })).filter(x => x.p && x.q > 0);
+// 📋 orders sent from this phone, newest first (last 30): {no, key, at, ws, promo, lines[{id, code, name, qty, price, promo}], total}.
+// key = the secret the server gave for that order: only with it does /api/shop/status answer.
+const mineList = () => { try { const l = JSON.parse(localStorage.getItem('shop_orders') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+const mineAdd = o => localStorage.setItem('shop_orders', JSON.stringify([o, ...mineList().filter(x => x.no !== o.no)].slice(0, 30)));
+// 📞 / 📍 in the header: the printed invoice icons (print.js DOC_IC) but white — blue symbol on a white rounded square (owner 2026-12-07; tried black first)
+const IC = {
+  phone: '<svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#fff"/><circle cx="12" cy="12" r="8.3" fill="none" stroke="#0a6cff" stroke-width="1.5"/>'
+    + '<path transform="translate(7 7) scale(.42)" fill="#0a6cff" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>',
+  pin: '<svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#fff"/>'
+    + '<path transform="translate(4.2 3.6) scale(.65)" fill="#0a6cff" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>',
+};
+// 09 xxx → +959 xxx (Viber / tel links)
+const intl = ph => { const d = String(ph).replace(/[^0-9+]/g, ''); return d.startsWith('+') ? d : d.startsWith('09') ? '+95' + d.slice(1) : d; };
+
+function header() {
+  const S = CAT.shop || {};
+  document.documentElement.lang = L === 'my' ? 'my' : L;
+  const lg = S.logo || (GAS ? '' : '/logo.png'); if ($('#lg').getAttribute('src') !== lg) $('#lg').src = lg;
+  $('#sn').textContent = S.shopName || 'United Electronic';   // always the English name (owner 2026-12-07)
+  $('#tg').textContent = S.tagline || '';
+  $('#langs').innerHTML = `<div class="lrow">${LANGS.map(([k, n]) => `<button data-l="${k}" class="${k === L ? 'on' : ''}">${n}</button>`).join('')}</div><button class="hpb" data-help>${t('help')}</button>`;
+  const phones = String(S.phones || '').split(/[,;/]+/).map(s => s.trim()).filter(Boolean);
+  const nMine = mineList().length;
+  $('#ct').innerHTML = (nMine ? `<button class="mo" data-mine>${t('mine')} (${nMine})</button>` : '') + phones.map(p => `<a href="tel:${esc(intl(p))}">${IC.phone}${esc(p)}</a>`).join('')
+    + (S.viber ? `<a class="vb" href="viber://chat?number=${encodeURIComponent(intl(S.viber))}">💬 ${t('viber')}</a>` : '');
+  $('#ad').innerHTML = IC.pin + `<span>${esc(((L === 'my' && S.addressMM) || S.address) || '')}</span>`;
+  $('#ad').hidden = !(S.address || S.addressMM);
+  const note = (L === 'my' && S.noteMM) || S.note || S.noteMM;
+  const P = CAT.promo, dm = s => s ? `${+s.slice(8, 10)}.${+s.slice(5, 7)}.${s.slice(0, 4)}` : '';
+  $('#nt').innerHTML = (P ? `<div class="promo"><div class="pt">🎉 ${esc((L === 'my' && P.titleMM) || P.title || P.titleMM || t('promoChip'))}</div>
+      <div><b>${esc(t('promoOff', fmt(P.pct), `${dm(P.from)} – ${dm(P.to)}`))}</b></div>${P.minQty > 1 ? `<div class="small2">${esc(t('promoMin', fmt(P.minQty)))}</div>` : ''}</div>` : '')
+    + (note ? `<div class="note">${esc(note)}</div>` : '');
+  $('#q').placeholder = t('search');
+  $('#ft').textContent = `© ${S.shopName || 'United Electronic'} · ${t('priceNote')}`;
+}
+
+function cards() {
+  if (!CAT.on) { $('.bar').hidden = true; $('#list').innerHTML = `<div class="closed">📞 ${esc(t('closed'))}</div>`; return; }
+  const cats = [...new Set(CAT.items.map(p => p.cat).filter(Boolean))];
+  if (cat && cat !== PROMO && !cats.includes(cat)) cat = '';
+  if (cat === PROMO && !CAT.promo) cat = '';
+  const chips = [['', t('all')], ...(CAT.promo ? [[PROMO, t('promoChip')]] : []), ...cats.map(c => [c, c])];
+  $('#cats').innerHTML = chips.length > 2 ? chips.map(([v, n]) => `<button data-c="${esc(v)}" class="${v === cat ? 'on' : ''}${v === PROMO ? ' pc' : ''}">${esc(n)}</button>`).join('') : '';
+  const q = $('#q').value.trim().toLowerCase();
+  const rows = CAT.items.filter(p => (!cat || (cat === PROMO ? p.promo : p.cat === cat)) && (!q || [p.code, p.name, p.model, p.brand, p.cat, p.desc].some(v => (v || '').toLowerCase().includes(q))));
+  $('#list').innerHTML = rows.length ? `<div class="grid">${rows.map(card).join('')}</div>` : `<div class="empty">${t('empty')}</div>`;
+}
+function card(p) {
+  const q = cart[p.id] || 0;
+  const lv = p.lvl === 'in' && p.qty != null ? t('left', fmt(p.qty)) : p.lvl === 'low' && p.qty != null ? `${t('low')} (${fmt(p.qty)})` : t(p.lvl);
+  return `<div class="card" data-id="${p.id}"><div class="ph">${p.photo ? `<img src="${esc(p.photo)}" loading="lazy" alt="" data-zoom>` : PICS_WAIT ? '' : '📦'}</div>
+    <div class="bd"><div class="tags">${p.code ? `<span class="cd">${esc(p.code)}</span>` : ''}${p.promo && CAT.promo ? `<span class="pb">${esc(t('promoTag', fmt(CAT.promo.pct)))}</span>` : ''}</div><div class="nm">${esc(p.name)}</div>${p.model || p.brand ? `<div class="md" title="${esc(p.model)}">${esc([p.brand, p.model].filter(Boolean).join(' · '))}</div>` : ''}
+      <div class="pr">${money(p.price)}</div><div class="lv ${p.lvl}">● ${esc(lv)}</div>
+      ${q ? stepper(p.id, q) : `<button class="add" data-add="${p.id}">${t('add')}</button>`}</div></div>`;
+}
+const PROMO = '🎉 promo';                    // the 🎉 chip (not a real category)
+// 🎉 promotion pieces in the cart → "n more for x %" / "reached"
+function promoLine(ls) {
+  const P = CAT.promo; if (!P) return '';
+  const n = ls.filter(x => x.p.promo).reduce((a, x) => a + x.q, 0);
+  if (!n) return '';
+  return `<div class="pl ${n >= P.minQty ? 'ok' : ''}">${esc(n >= P.minQty ? t('promoOk', fmt(P.pct)) : t('promoNeed', fmt(P.minQty - n), fmt(P.pct)))}</div>`;
+}
+const stepper = (id, q) => `<div class="step" data-sid="${id}"><button data-d="-1">−</button><input value="${q}" inputmode="numeric" data-q><button data-d="1">+</button></div>`;
+
+function setQty(id, q) {
+  q = Math.max(0, Math.min(9999, Math.floor(+q || 0)));
+  if (q) cart[id] = q; else delete cart[id];
+  saveCart(); bar();
+}
+function bar() {
+  const ls = cartLines();
+  $('#cb').hidden = !ls.length || !CAT.on;
+  $('#cs').innerHTML = `${t('items', ls.length)} · <b>${money(ls.reduce((a, x) => a + x.q * x.p.price, 0))}</b>`;
+  $('#go').textContent = t('order');
+  $('#ed').textContent = t('edit');
+}
+// a card's button / stepper changed: redraw only that card's bottom part
+function redrawCard(id) {
+  const el = document.querySelector(`.card[data-id="${id}"]`); const p = byId(id);
+  if (el && p) el.outerHTML = card(p);
+}
+
+document.addEventListener('click', e => {
+  const lb = e.target.closest('[data-l]'); if (lb) { L = lb.dataset.l; localStorage.setItem('shop_lang', L); header(); cards(); bar(); if ($('.sheet.mine')) openMine(); else if ($('.sheet.help')) openHelp(); else if ($('.sheet')) openCart(); return; }
+  if (e.target.closest('[data-help]')) { openHelp(); return; }
+  if (e.target.closest('[data-mine]')) { openMine(); return; }
+  const rb = e.target.closest('[data-re]');
+  if (rb) {   // 🔁 the same items again (only those still on the page)
+    const o = mineList().find(x => x.no === rb.dataset.re); let n = 0;
+    (o ? o.lines : []).forEach(l => { if (byId(l.id)) { cart[l.id] = l.qty; n++; } });
+    saveCart(); const s = $('.sheet'); if (s) s.remove(); cards(); bar(); if (n) openCart();
+    return;
+  }
+  const cb = e.target.closest('[data-c]'); if (cb) { cat = cb.dataset.c; cards(); return; }
+  const ab = e.target.closest('[data-add]'); if (ab) { setQty(ab.dataset.add, 1); redrawCard(ab.dataset.add); return; }
+  const z = e.target.closest('[data-zoom]'); if (z) { const d = document.createElement('div'); d.className = 'zoom'; d.innerHTML = `<img src="${esc(z.getAttribute('src'))}">`; d.onclick = () => d.remove(); document.body.appendChild(d); return; }
+  if (e.target.closest('[data-toorder]')) { openCart('order'); return; }   // ✏️ edit view → the order form
+  const dl = e.target.closest('[data-del]');   // 🗑 one line out of the cart
+  if (dl) { const id = dl.dataset.del; setQty(id, 0); if ($('.sheet')) openCart(); redrawCard(id); return; }
+  const cl = e.target.closest('[data-clr]');
+  if (cl) {         // 🗑 empty the whole cart — tap twice (no confirm(): the Google page runs in a frame that may block it)
+    if (!cl.dataset.sure) { cl.dataset.sure = '1'; cl.textContent = '🗑 ' + t('clearQ'); cl.classList.add('sure'); return; }
+    cart = {}; saveCart(); bar(); const s = $('.sheet'); if (s) s.remove(); cards(); return;
+  }
+  const db = e.target.closest('[data-d]');
+  if (db) { const s = db.closest('[data-sid]'), id = s.dataset.sid; setQty(id, (cart[id] || 0) + +db.dataset.d); if ($('.sheet')) openCart(); redrawCard(id); return; }
+});
+document.addEventListener('change', e => {
+  if (!e.target.matches('[data-q]')) return;
+  const id = e.target.closest('[data-sid]').dataset.sid; setQty(id, e.target.value); if ($('.sheet')) openCart(); redrawCard(id);
+});
+$('#q').addEventListener('input', cards);
+$('#go').onclick = () => openCart();
+$('#ed').onclick = () => openCart('edit');
+$('#cs').onclick = () => openCart('edit');
+
+// 🛒 the order: lines, total, name / phone / address, send
+// mode 'edit' (✏️ ပြင် / ဖျက်): items + total only · 'order' (မှာမည်): items + the name / phone form. A redraw keeps the mode.
+function openCart(mode) {
+  const me = JSON.parse(localStorage.getItem('shop_me') || '{}');
+  const old = $('.sheet'); const vals = {}; let top = 0;
+  mode = mode || (old && old.dataset.mode) || 'order';
+  const edit = mode === 'edit';
+  if (old) { top = old.querySelector('.in').scrollTop; ['nm', 'ph', 'ad', 'no'].forEach(k => { const i = old.querySelector('#f_' + k); if (i) vals[k] = i.value; }); const w = old.querySelector('#f_ws'); if (w) vals.ws = w.checked; old.remove(); }
+  const ls = cartLines();
+  if (!ls.length) { bar(); return; }
+  const v = k => esc(vals[k] != null ? vals[k] : (me[k] || ''));
+  const d = document.createElement('div'); d.className = 'sheet';
+  d.dataset.mode = mode;
+  d.innerHTML = `<div class="in"><h2>${edit ? t('edit') : t('cart')}<button class="x" data-x>✕</button></h2>
+    ${ls.map(({ p, q }) => `<div class="ln"><div class="t">${p.code ? `<span class="cd">${esc(p.code)}</span> ` : ''}<b>${esc(p.name)}</b><div class="s">${esc(p.model || '')}</div><div class="s">${money(p.price)} × ${q} = <b>${money(p.price * q)}</b></div></div>${stepper(p.id, q)}<button type="button" class="del" data-del="${p.id}" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">🗑</button></div>`).join('')}
+    ${ls.length > 1 ? `<div class="clr"><button type="button" data-clr>${t('clearAll')}</button></div>` : ''}
+    <div class="tot"><span>${t('total')}</span><span>${money(ls.reduce((a, x) => a + x.q * x.p.price, 0))}</span></div>
+    ${promoLine(ls)}
+    ${edit ? `<div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn gh" data-x>✓ ${t('editDone')}</button><button type="button" class="btn" style="flex:1" data-toorder>${t('order')}</button></div>` : `
+    <div class="small">${esc(t('priceNote'))}</div>
+    <form id="of" autocomplete="on">
+      <label class="wsl"><input type="checkbox" id="f_ws" ${vals.ws ?? me.ws ? 'checked' : ''}> <span><b>🏪 ${t('ws')}</b><div class="small">${esc(t('wsHint'))}</div></span></label>
+      <label class="f"><span>${t('name')} *</span><input id="f_nm" name="name" autocomplete="name" maxlength="60" value="${v('nm')}"></label>
+      <label class="f"><span>${t('phone')} *</span><input id="f_ph" name="tel" type="tel" autocomplete="tel" maxlength="30" inputmode="tel" value="${v('ph')}"></label>
+      <label class="f"><span>${t('addr')}</span><input id="f_ad" name="addr" autocomplete="street-address" maxlength="200" value="${v('ad')}"></label>
+      <label class="f"><span>${t('note')}</span><textarea id="f_no" rows="2" maxlength="300" placeholder="${esc(t('notePh'))}">${esc(vals.no || '')}</textarea></label>
+      <div class="hp" aria-hidden="true"><input id="f_web" tabindex="-1" autocomplete="off"></div>
+      <div class="err" id="er"></div>
+      <div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn gh" data-x>✕</button><button class="btn" style="flex:1" id="sd">${t('send')}</button></div>
+    </form>`}</div>`;
+  document.body.appendChild(d);
+  d.querySelector('.in').scrollTop = top;   // stay where the customer was after − / + / 🗑
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) { d.remove(); cards(); } });
+  if (edit) return;
+  d.querySelector('#of').onsubmit = async e => {
+    e.preventDefault();
+    const val = k => d.querySelector('#f_' + k).value.trim();
+    const er = d.querySelector('#er'), sd = d.querySelector('#sd');
+    if (!val('nm')) { er.textContent = t('needName'); return; }
+    const digits = val('ph').replace(/[^0-9]/g, '');
+    if (digits.length < 6 || digits.length > 15) { er.textContent = t('needPhone'); return; }
+    const ws = d.querySelector('#f_ws').checked;
+    localStorage.setItem('shop_me', JSON.stringify({ nm: val('nm'), ph: val('ph'), ad: val('ad'), ws }));
+    er.textContent = ''; sd.disabled = true; sd.textContent = t('sending');
+    try {
+      const body = { name: val('nm'), phone: val('ph'), addr: val('ad'), note: val('no'), website: val('web'), lang: L, wholesale: ws, lines: cartLines().map(x => ({ id: x.p.id, qty: x.q })) };
+      let st = 200, j;
+      if (GAS) { j = (await gasRun('shopOrder', body)) || {}; if (j.error) st = j.error === 'many' ? 429 : 400; }
+      else {
+        const r = await fetch('/api/shop/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        st = r.status; j = await r.json().catch(() => ({}));
+      }
+      if (st !== 200 || !j.ok) {
+        er.textContent = st === 429 ? t('errMany') : j.error === 'lines' ? t('errLines') : j.error === 'off' ? t('closed') : j.error === 'form' ? t('needPhone') : t('errSend');
+        sd.disabled = false; sd.textContent = t('send'); return;
+      }
+      const sent = cartLines();
+      mineAdd({ no: j.no, key: j.key || '', at: new Date().toISOString(), ws, promo: CAT.promo && sent.some(x => x.p.promo) ? { pct: CAT.promo.pct } : null,
+        lines: sent.map(({ p, q }) => ({ id: p.id, code: p.code || '', name: p.name, qty: q, price: p.price, promo: !!p.promo })), total: sent.reduce((a, x) => a + x.q * x.p.price, 0) });
+      cart = {}; saveCart(); header(); bar(); cards();
+      d.querySelector('.in').innerHTML = `<div class="done"><div class="big">✅</div><h2 style="justify-content:center">${t('done')}</h2>
+        <div class="no">${esc(j.no)}</div><p>${esc(t('doneMsg'))}</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn gh" data-mine>${t('mine')}</button><button class="btn" data-x>${t('more')}</button></div></div>`;
+    } catch (err) { er.textContent = t('errSend'); sd.disabled = false; sd.textContent = t('send'); }
+  };
+}
+
+// ❓ How to order (owner 2026-12-08: button + help sheet only, no first-visit hint). Same content as the Viber picture
+// (Canva_Exports\Viber_Online_Order_HowTo.png). Button / status names come from T, so they always match the page.
+// **text** = a button name, drawn bold blue.
+const HELP = {
+  my: { title: 'ဖုန်းကနေ Order တင်နည်း',
+    steps: [['ပစ္စည်း ရွေးပါ', ['**{add}** နှိပ်ပြီး **− / +** နဲ့ အရေအတွက် ချိန်ပါ', 'ပစ္စည်းနာမည် / Item code နဲ့ ရှာလို့ ရပါတယ်', 'ပြီးရင် အောက်ခြေက **{order}** ကို နှိပ်ပါ (**{edit}** နဲ့ ပြင်လို့ ရပါတယ်)']],
+      ['Order တင်ပါ', ['**{name}**၊ **{phone}** ဖြည့်ပါ (ပို့စေချင်ရင် လိပ်စာပါ)', 'လက်ကား ဝယ်သူဆိုရင် **🏪 {ws}** ကို ✓ ခြစ်ပါ', '**{send}** နှိပ်ရင် ပြီးပါပြီ — ဆိုင်မှ ဖုန်းဆက် အတည်ပြုပါမည်']],
+      ['အခြေအနေ ကြည့်ပါ', ['ထိပ်ဆုံးက **{mine}** ကို နှိပ်ပါ', 'Order တစ်ခုချင်းရဲ့ အခြေအနေကို ပြပါတယ်', '**{reorder}** — ခါတိုင်းမှာတဲ့ ပစ္စည်းတွေ တစ်ချက်နှိပ်ရုံ ပြန်ထည့်ပေးပါတယ်']]],
+    stTitle: '📋 Order အခြေအနေ အဓိပ္ပာယ်', stNew: 'Order ရောက်ပါပြီ — ဆိုင်မှ ကြည့်နေပါတယ်', stAcc: 'ဆိုင်က လက်ခံပြီးရင် ဒီအဆင့်တွေကို ဆက်ပြပါမယ်', stRej: 'ဖုန်းဆက်ပြီး မေးမြန်းပေးပါ',
+    tipsTitle: '💡 သိထားစေချင်တာ',
+    tips: ['"{mine}" မှာ Order တင်ခဲ့တဲ့ ဖုန်းကနေ တင်ထားတဲ့ Order တွေကိုပဲ မြင်ရပါမယ်', 'ပြထားတာ လက်လီဈေးပါ — နောက်ဆုံးဈေးကို ဆိုင်မှ ဖုန်းဆက် အတည်ပြုပါမည်',
+      'မြန်မာ / EN / 中文 — ညာဘက်အပေါ်မှာ ဘာသာ ပြောင်းလို့ ရပါတယ်', 'မေးစရာရှိရင် အပေါ်က ဖုန်းနံပါတ် ဒါမှမဟုတ် Viber နဲ့ ဆက်သွယ်ပါ'] },
+  en: { title: 'How to order from your phone',
+    steps: [['Choose items', ['Tap **{add}**, then set the quantity with **− / +**', 'You can search by product name or item code', 'Then tap **{order}** at the bottom (**{edit}** to change)']],
+      ['Send the order', ['Fill in **{name}** and **{phone}** (and an address if you want delivery)', 'Wholesale buyers: tick **🏪 {ws}**', 'Tap **{send}** — the shop will call you to confirm']],
+      ['Check the status', ['Tap **{mine}** at the top', 'Each order shows its status', '**{reorder}** puts the same items back in one tap']]],
+    stTitle: '📋 What the status means', stNew: 'Your order arrived — the shop is checking it', stAcc: 'After the shop accepts, it shows these steps', stRej: 'Please call us',
+    tipsTitle: '💡 Good to know',
+    tips: ['"{mine}" only shows orders sent from this phone', 'Prices shown are retail — the shop confirms the final price by phone',
+      'မြန်မာ / EN / 中文 — change the language at the top right', 'Questions? Call the numbers above or use Viber'] },
+  zh: { title: '手机下单说明',
+    steps: [['选择商品', ['点 **{add}**，用 **− / +** 调整数量', '可按商品名称或货号搜索', '然后点底部的 **{order}**（**{edit}** 可修改）']],
+      ['提交订单', ['填写 **{name}** 和 **{phone}**（需要送货请填地址）', '批发客户请勾选 **🏪 {ws}**', '点 **{send}** 即完成 — 本店会致电确认']],
+      ['查看订单状态', ['点顶部的 **{mine}**', '每个订单都会显示状态', '**{reorder}** 一键把同样的商品放回购物车']]],
+    stTitle: '📋 订单状态说明', stNew: '订单已收到 — 本店正在查看', stAcc: '本店接单后会继续显示以下步骤', stRej: '请致电联系',
+    tipsTitle: '💡 温馨提示',
+    tips: ['"{mine}" 只显示从这部手机提交的订单', '显示的是零售价 — 最终价格由本店电话确认',
+      'မြန်မာ / EN / 中文 — 可在右上角切换语言', '有问题请拨打上方电话或使用 Viber'] },
+};
+function openHelp() {
+  const old = $('.sheet'); if (old) old.remove();
+  const H = HELP[L] || HELP.my;
+  // {key} → that label from T (emoji / arrows kept), **x** → bold blue
+  const fill = s => esc(s.replace(/\{(\w+)\}/g, (m, k) => T[L][k] != null ? String(T[L][k]).replace(/\*/g, '') : m))
+    .replace(/\*\*(.+?)\*\*/g, '<b class="hq">$1</b>');
+  const flow = ['co_ordered', 'co_ready', 'co_part', 'co_delivered'].map(k => `<span>${esc(t(k))}</span>`).join('<i>→</i>');
+  const d = document.createElement('div'); d.className = 'sheet help';
+  d.innerHTML = `<div class="in"><h2>${esc(H.title)}<button class="x" data-x>✕</button></h2>
+    ${H.steps.map(([ttl, li], i) => `<div class="hs"><div class="hh"><span class="hn">${i + 1}</span><b>${esc(ttl)}</b></div>
+      <ul>${li.map(x => `<li>${fill(x)}</li>`).join('')}</ul></div>`).join('')}
+    <div class="hb"><b>${esc(H.stTitle)}</b>
+      <div class="hr"><span class="mst wait">${esc(t('stNew'))}</span><span>${esc(H.stNew)}</span></div>
+      <div class="hr"><span class="mst ok">${esc(t('stAcc'))}</span><span>${esc(H.stAcc)}<span class="hf">${flow}</span></span></div>
+      <div class="hr"><span class="mst bad">${esc(t('stRej'))}</span><span>${esc(H.stRej)}</span></div></div>
+    <div class="hb"><b>${esc(H.tipsTitle)}</b><ul>${H.tips.map(x => `<li>${fill(x)}</li>`).join('')}</ul></div>
+    <button class="btn" data-x style="width:100%;margin-top:12px">${t('back')}</button></div>`;
+  document.body.appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
+}
+
+// 📋 My orders: what this phone sent + the shop's answer (⏳ waiting / ✅ accepted → 📝 📦 🚚 ✅ / ✖)
+async function openMine() {
+  const old = $('.sheet'); if (old) old.remove();
+  const list = mineList();
+  const p2 = n => String(n).padStart(2, '0');
+  const dt = s => { const x = new Date(s); return isNaN(x) ? '' : `${x.getDate()}.${x.getMonth() + 1}.${x.getFullYear()} ${p2(x.getHours())}:${p2(x.getMinutes())}`; };
+  const d = document.createElement('div'); d.className = 'sheet mine';
+  d.innerHTML = `<div class="in"><h2>${t('mine')}<button class="x" data-x>✕</button></h2><div class="small">${esc(t('mineNote'))}</div>
+    ${list.length ? list.map(o => `<div class="mo1" data-no="${esc(o.no)}">
+        <div class="mh"><b class="mno">${esc(o.no)}</b><span class="small">${dt(o.at)}</span>${o.ws ? `<span class="wst">${t('wsTag')}</span>` : ''}</div>
+        <div class="mst" data-st>${o.key ? esc(t('checking')) : ''}</div>
+        ${(o.lines || []).map(l => `<div class="ml"><span class="mn">${l.code ? `<span class="cd">${esc(l.code)}</span> ` : ''}${esc(l.name)} × <b>${fmt(l.qty)}</b>${l.promo && o.promo ? ' 🎉' : ''}</span><span class="mp">${money(l.qty * l.price)}</span></div>`).join('')}
+        <div class="mt"><span>${t('total')}</span><b>${money(o.total || 0)}</b></div>
+        <button class="btn gh re" data-re="${esc(o.no)}">${t('reorder')}</button></div>`).join('') + `<div class="small" style="margin-top:8px">${esc(t('sentPrice'))}</div>`
+      : `<div class="empty">${t('mineEmpty')}</div>`}
+    <button class="btn" data-x style="width:100%;margin-top:12px">${t('back')}</button></div>`;
+  document.body.appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) { d.remove(); cards(); } });
+  const ask = list.filter(o => o.key).map(o => ({ no: o.no, key: o.key }));
+  if (!ask.length) return;
+  let got = null;
+  try {
+    if (GAS) got = ((await gasRun('shopStatus', ask)) || {}).list || [];
+    else {
+      const r = await fetch('/api/shop/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ list: ask }) });
+      if (r.ok) got = (await r.json()).list || [];
+    }
+  } catch (e) { }
+  d.querySelectorAll('.mo1').forEach(el => {
+    const st = el.querySelector('[data-st]'); if (!st.textContent) return;
+    if (!got) { st.textContent = t('stErr'); st.className = 'mst'; return; }
+    const s = got.find(x => x.no === el.dataset.no);
+    if (!s) { st.textContent = ''; return; }
+    const co = s.status === 'accepted' && T[L]['co_' + s.co] ? ' · ' + t('co_' + s.co) : '';
+    st.textContent = s.status === 'accepted' ? t('stAcc') + co : s.status === 'rejected' ? t('stRej') : t('stNew');
+    st.className = 'mst ' + (s.status === 'rejected' || s.co === 'cancelled' ? 'bad' : s.status === 'accepted' ? 'ok' : 'wait');
+  });
+}
+
+(async () => {
+  if (GAS) CAT = window.GAS_CAT;
+  if (GAS && CAT.picsApart) {     // the photos come right after the page shows (a smaller page opens faster on mobile data)
+    PICS_WAIT = true;
+    gasRun('shopPics').then(s => {
+      const pics = JSON.parse(s || '{}');
+      CAT.items.forEach(p => { if (pics[p.id]) p.photo = pics[p.id]; });
+    }).catch(() => {}).then(() => {
+      PICS_WAIT = false;
+      document.querySelectorAll('.card[data-id]').forEach(c => { const p = byId(c.dataset.id), ph = c.querySelector('.ph');
+        if (p && ph && !ph.querySelector('img')) ph.innerHTML = p.photo ? `<img src="${esc(p.photo)}" alt="" data-zoom>` : '📦'; });
+    });
+  }
+  header();
+  if (!GAS) try {
+    const r = await fetch('/api/shop/catalog', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    CAT = await r.json();
+  } catch (e) { $('#list').innerHTML = `<div class="closed">${esc(t('loadErr'))}</div>`; return; }
+  Object.keys(cart).forEach(id => { if (!byId(id)) delete cart[id]; }); saveCart();
+  header(); cards(); bar();
+})();
+</script>
+</body>
+</html>
