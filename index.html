@@ -114,6 +114,7 @@ header .tag { font-size: 12px; opacity: .85; }
 .contact button.mo { border: 0; background: #fff; color: var(--cd); font-weight: 700; border-radius: 999px; padding: 3px 11px; font-size: 13px; white-space: nowrap; }
 .mo1 { border: 1px solid var(--ln); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
 .mh { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.mh .mrm { margin-left: auto; border: 0; background: none; color: #98a2b3; font-size: 13px; cursor: pointer; padding: 2px 4px; }
 .mno { color: var(--cd); font-size: 16px; }
 .wst { font-size: 12px; font-weight: 700; background: #fef3c7; color: #92400e; border-radius: 6px; padding: 0 6px; }
 .mst { margin: 6px 0; font-weight: 700; font-size: 14px; color: var(--mu); }
@@ -196,7 +197,7 @@ const T = {
     help: 'အသုံးပြုပုံ', mine: '📋 ကျွန်ုပ်၏ Order များ', mineNote: 'ဒီဖုန်းကနေ တင်ခဲ့သည့် Order များသာ ပြပါသည်။', mineEmpty: 'Order မတင်ရသေးပါ',
     checking: 'အခြေအနေ စစ်နေသည်…', stErr: 'အခြေအနေ ယခု စစ်မရပါ', stNew: '⏳ ဆိုင်မှ စစ်ဆေးနေဆဲ', stAcc: '✅ ဆိုင်မှ လက်ခံပြီး', stRej: '✖ လက်မခံနိုင်ပါ — ဖုန်းဆက် မေးမြန်းပေးပါ',
     co_ordered: '📝 ပြင်ဆင်နေသည်', co_ready: '📦 ပစ္စည်း အသင့်ဖြစ်ပြီ', co_part: '🚚 တစ်စိတ်တစ်ပိုင်း ပို့ပြီး', co_delivered: '✅ ပစ္စည်း ပို့ပြီး', co_cancelled: '✖ ပယ်ဖျက်ပြီး',
-    wsTag: '🏪 လက်ကား', sentPrice: 'တင်ခဲ့စဉ်က ဈေး (လက်လီ) — နောက်ဆုံးဈေးကို ဆိုင်မှ အတည်ပြုပါမည်', reorder: '🔁 ဒီအတိုင်း ထပ်မှာမည်', back: '← ပစ္စည်းများ',
+    wsTag: '🏪 လက်ကား', rm: '✕ ဖယ်မည်', rmQ: 'ဒီ Order ကို ဒီဖုန်းရဲ့ စာရင်းထဲက ဖယ်မလား? (ဆိုင်က Order ကို မဖျက်ပါ)', sentPrice: 'တင်ခဲ့စဉ်က ဈေး (လက်လီ) — နောက်ဆုံးဈေးကို ဆိုင်မှ အတည်ပြုပါမည်', reorder: '🔁 ဒီအတိုင်း ထပ်မှာမည်', back: '← ပစ္စည်းများ',
     edit: '✏️ ပြင် / ဖျက်', editDone: 'ပြီးပါပြီ', del: 'ဖျက်မည်', clearAll: '🗑 အားလုံး ဖျက်မည်', clearQ: 'ရွေးထားသည့် ပစ္စည်း အားလုံးကို ဖျက်မလား?' },
   en: { search: 'Search product / item code / model…', all: 'All', in: 'In stock', low: 'Few left', out: 'Out of stock · can order', left: n => `${n} in stock`,
     add: '+ Add', items: n => `${n} item${n > 1 ? 's' : ''}`, order: 'Order →', cart: '🛒 Your order', total: 'Total', name: 'Name', phone: 'Phone number',
@@ -211,7 +212,7 @@ const T = {
     help: 'How to order', mine: '📋 My orders', mineNote: 'Only orders sent from this phone are shown.', mineEmpty: 'No orders yet',
     checking: 'Checking status…', stErr: 'Cannot check the status right now', stNew: '⏳ Waiting for the shop', stAcc: '✅ Accepted by the shop', stRej: '✖ Not accepted — please call us',
     co_ordered: '📝 Being prepared', co_ready: '📦 Ready', co_part: '🚚 Partly delivered', co_delivered: '✅ Delivered', co_cancelled: '✖ Cancelled',
-    wsTag: '🏪 Wholesale', sentPrice: 'Prices when sent (retail) — the shop confirms the final price', reorder: '🔁 Order the same again', back: '← Products',
+    wsTag: '🏪 Wholesale', rm: '✕ Remove', rmQ: 'Remove this order from the list on this phone? (The shop keeps it)', sentPrice: 'Prices when sent (retail) — the shop confirms the final price', reorder: '🔁 Order the same again', back: '← Products',
     edit: '✏️ Edit', editDone: 'Done', del: 'Remove', clearAll: '🗑 Remove all', clearQ: 'Remove all chosen items?' },
   zh: { search: '搜索产品 / 货号 / 型号…', all: '全部', in: '有货', low: '库存少', out: '缺货 · 可预订', left: n => `有货 ${n}`,
     add: '+ 加入', items: n => `${n} 种`, order: '下单 →', cart: '🛒 我的订单', total: '合计', name: '姓名', phone: '电话',
@@ -226,7 +227,7 @@ const T = {
     help: '使用说明', mine: '📋 我的订单记录', mineNote: '只显示从这部手机提交的订单。', mineEmpty: '还没有订单',
     checking: '正在查询状态…', stErr: '暂时无法查询状态', stNew: '⏳ 等待本店确认', stAcc: '✅ 本店已接单', stRej: '✖ 未能接单 — 请致电联系',
     co_ordered: '📝 准备中', co_ready: '📦 已备好', co_part: '🚚 部分已送', co_delivered: '✅ 已送达', co_cancelled: '✖ 已取消',
-    wsTag: '🏪 批发', sentPrice: '提交时的价格（零售）— 最终价格由本店确认', reorder: '🔁 再下同样的订单', back: '← 产品',
+    wsTag: '🏪 批发', rm: '✕ 移除', rmQ: '从本手机的列表中移除此订单？（店里的订单不会删除）', sentPrice: '提交时的价格（零售）— 最终价格由本店确认', reorder: '🔁 再下同样的订单', back: '← 产品',
     edit: '✏️ 修改', editDone: '完成', del: '删除', clearAll: '🗑 全部删除', clearQ: '删除所有已选商品？' },
 };
 const LANGS = [['my', 'မြန်မာ'], ['en', 'EN'], ['zh', '中文']];
@@ -484,7 +485,7 @@ async function openMine() {
   const d = document.createElement('div'); d.className = 'sheet mine';
   d.innerHTML = `<div class="in"><h2>${t('mine')}<button class="x" data-x>✕</button></h2><div class="small">${esc(t('mineNote'))}</div>
     ${list.length ? list.map(o => `<div class="mo1" data-no="${esc(o.no)}">
-        <div class="mh"><b class="mno">${esc(o.no)}</b><span class="small">${dt(o.at)}</span>${o.ws ? `<span class="wst">${t('wsTag')}</span>` : ''}</div>
+        <div class="mh"><b class="mno">${esc(o.no)}</b><span class="small">${dt(o.at)}</span>${o.ws ? `<span class="wst">${t('wsTag')}</span>` : ''}<button class="mrm" data-rm="${esc(o.no)}" title="${esc(t('rmQ'))}">${t('rm')}</button></div>
         <div class="mst" data-st>${o.key ? esc(t('checking')) : ''}</div>
         ${(o.lines || []).map(l => `<div class="ml"><span class="mn">${l.code ? `<span class="cd">${esc(l.code)}</span> ` : ''}${esc(l.name)} × <b>${fmt(l.qty)}</b>${l.promo && o.promo ? ' 🎉' : ''}</span><span class="mp">${money(l.qty * l.price)}</span></div>`).join('')}
         <div class="mt"><span>${t('total')}</span><b>${money(o.total || 0)}</b></div>
@@ -492,7 +493,13 @@ async function openMine() {
       : `<div class="empty">${t('mineEmpty')}</div>`}
     <button class="btn" data-x style="width:100%;margin-top:12px">${t('back')}</button></div>`;
   document.body.appendChild(d);
-  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) { d.remove(); cards(); } });
+  // 🧹 take orders off this phone's list (only here: the shop's copy stays)
+  const drop = nos => { if (!nos.size) return; localStorage.setItem('shop_orders', JSON.stringify(mineList().filter(o => !nos.has(o.no))));
+    d.querySelectorAll('.mo1').forEach(el => { if (nos.has(el.dataset.no)) el.remove(); }); header(); if (!mineList().length) openMine(); };
+  d.addEventListener('click', e => {
+    const rm = e.target.closest('[data-rm]'); if (rm) { if (confirm(t('rmQ'))) drop(new Set([rm.dataset.rm])); return; }
+    if (e.target === d || e.target.closest('[data-x]')) { d.remove(); cards(); }
+  });
   const ask = list.filter(o => o.key).map(o => ({ no: o.no, key: o.key }));
   if (!ask.length) return;
   let got = null;
@@ -512,6 +519,12 @@ async function openMine() {
     st.textContent = s.status === 'accepted' ? t('stAcc') + co : s.status === 'rejected' ? t('stRej') : t('stNew');
     st.className = 'mst ' + (s.status === 'rejected' || s.co === 'cancelled' ? 'bad' : s.status === 'accepted' ? 'ok' : 'wait');
   });
+  // the shop deleted it (its customer order is gone), said ✖ / cancelled it more than a day ago, or no longer keeps it → off the list by itself
+  if (got) {
+    const old = at => { const x = new Date(at).getTime(); return !isNaN(x) && Date.now() - x > 864e5; };
+    drop(new Set(list.filter(o => { if (!o.key) return false; const s = got.find(x => x.no === o.no);
+      return s ? s.co === 'gone' || ((s.status === 'rejected' || s.co === 'cancelled') && old(s.at)) : old(o.at); }).map(o => o.no)));
+  }
 }
 
 (async () => {
